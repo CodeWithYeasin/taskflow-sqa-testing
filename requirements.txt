@@ -1,0 +1,24 @@
+# Test tooling
+pytest==8.3.4
+pytest-cov==6.0.0
+pytest-html==4.1.1
+requests==2.32.3
+redis==5.2.1
+
+# Browser automation
+selenium==4.27.1
+playwright==1.49.1
+axe-playwright-python==0.1.4
+
+# Backend runtime deps. Needed only so unit tests can import the app's service layer
+# (same pins as taskflow/backend/requirements.txt).
+fastapi==0.136.1
+pydantic==2.13.3
+pydantic-settings>=2.7.0
+sqlalchemy>=2.0.40,<2.1
+asyncpg==0.31.0
+greenlet
+pyjwt==2.10.1
+argon2-cffi==23.1.0
+slowapi==0.1.9
+email-validator

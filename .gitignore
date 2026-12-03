@@ -1,0 +1,11 @@
+# upstream app, cloned by scripts/setup.sh
+taskflow/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+node_modules/
+.env
