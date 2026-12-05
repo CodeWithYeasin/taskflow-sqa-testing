@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="9" time="1160.210" timestamp="2026-12-05T09:31:15.949272+06:00" hostname="LAPTOP-7C61I1MG"><testcase classname="tests.nonfunctional.test_nf05_lighthouse" name="test_NF_05_lighthouse_three_runs_per_public_page" time="119.587" /><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_01_axe_scan_has_no_serious_or_critical_violations" time="7.385"><error message="failed on setup with &quot;AssertionError: Page URL expected to be 'http://localhost:5173/workspaces'&#10;Actual value: http://localhost:5173/login? &#10;Call log:&#10;  - PageAssertions.to_have_url with timeout 5000ms&#10;  -   - waiting for locator(&quot;:root&quot;)&#10;  -     9 × locator resolved to &lt;html lang=&quot;en&quot;&gt;…&lt;/html&gt;&#10;  -       - unexpected value &quot;http://localhost:5173/login?&quot;&quot;">page = &lt;Page url='http://localhost:5173/login?'&gt;
+ui_user = User(email='sqa-86ffc095c927@example.com', password='Sqa-Passw0rd-2026', id='6ef23582-4686-4417-8d69-dd4b1370c439', ac...AiOjE3OTY0NDM1MTF9.S3DbwpQp5kcUl-SCf3oCpmeU86UCyaNhvkseM6rGfBU', refresh='KUfKi1RgrDDQbsg06OC_B-S2nILJKxfxmI3O-wOULq0')
+
+    @pytest.fixture
+    def ui_session(page, ui_user):
+        """A logged-in page plus a workspace/task, so authenticated pages have content to scan."""
+        h.login(ui_user)
+        ws = h.create_workspace(ui_user.access, name="nf workspace")
+        task = h.create_task(ui_user.access, ws["id"], title="nf task")
+        page.goto(f"{h.UI_URL}/login")
+        page.get_by_label("Email").fill(ui_user.email)
+        page.get_by_label("Password").fill(ui_user.password)
+        page.get_by_role("button", name="Log in").click()
+&gt;       expect(page).to_have_url(f"{h.UI_URL}/workspaces")
+E       AssertionError: Page URL expected to be 'http://localhost:5173/workspaces'
+E       Actual value: http://localhost:5173/login? 
+E       Call log:
+E         - PageAssertions.to_have_url with timeout 5000ms
+E         -   - waiting for locator(":root")
+E         -     9 × locator resolved to &lt;html lang="en"&gt;…&lt;/html&gt;
+E         -       - unexpected value "http://localhost:5173/login?"
+
+tests\nonfunctional\test_nonfunctional.py:34: AssertionError</error></testcase><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_02_login_works_with_keyboard_only" time="1.344" /><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_04_api_latency_30_requests" time="2.059" /><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_06_navigation_timing_10_runs" time="2.494" /><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_07_login_workspace_task_workflow_in_each_browser[chromium]" time="2.322" /><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_07_login_workspace_task_workflow_in_each_browser[firefox]" time="4.681" /><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_07_login_workspace_task_workflow_in_each_browser[webkit]" time="4.299" /><testcase classname="tests.nonfunctional.test_nonfunctional" name="test_NF_08_mobile_viewport_375x667_has_no_horizontal_scroll" time="1.062" /></testsuite></testsuites>

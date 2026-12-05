@@ -1,5 +1,6 @@
 """Page Objects for the Selenium suite. Taskflow's UI has no data-testid attributes, so locators
 use form actions, input names, button text and aria-labels read from frontend/src/routes (commit 62d13ef)."""
+import time
 from urllib.parse import urlparse
 
 from selenium.webdriver.common.by import By
@@ -20,6 +21,22 @@ class BasePage:
     def open(self, path: str):
         self.driver.get(f"{UI_URL}{path}")
         return self
+
+    def wait_hydrated(self, quiet: float = 0.8, timeout: float = 10.0):
+        """Wait until readyState is complete and no new resources have loaded for `quiet` seconds.
+        Taskflow's forms are client-side (onsubmit handler); before SvelteKit hydrates, a submit
+        is a native GET that reloads the page. The app has no 'hydrated' marker, so we watch the
+        resource count instead of using a fixed sleep."""
+        end = time.monotonic() + timeout
+        last, stable_since = -1, time.monotonic()
+        while time.monotonic() < end:
+            n = self.driver.execute_script(
+                "return document.readyState === 'complete' ? performance.getEntriesByType('resource').length : -1")
+            if n != last:
+                last, stable_since = n, time.monotonic()
+            elif n >= 0 and time.monotonic() - stable_since >= quiet:
+                return
+            time.sleep(0.1)
 
     @property
     def path(self) -> str:
@@ -45,6 +62,7 @@ class BasePage:
 class LoginPage(BasePage):
     def login(self, email: str, password: str):
         self.open("/login")
+        self.wait_hydrated()
         self.visible(By.CSS_SELECTOR, "input[type=email]").send_keys(email)
         self.driver.find_element(By.CSS_SELECTOR, "input[type=password]").send_keys(password)
         self.click(By.CSS_SELECTOR, "form button[type=submit]")
@@ -57,6 +75,7 @@ class LoginPage(BasePage):
 class RegisterPage(BasePage):
     def fill(self, email: str, password: str):
         self.open("/register")
+        self.wait_hydrated()
         self.visible(By.CSS_SELECTOR, "input[type=email]").send_keys(email)
         self.driver.find_element(By.CSS_SELECTOR, "input[type=password]").send_keys(password)
         return self

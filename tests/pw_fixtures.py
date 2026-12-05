@@ -14,6 +14,12 @@ import helpers as h
 from ui.ui_common import EVIDENCE, HEADED, test_id_from
 
 OUT = EVIDENCE / "playwright"
+_PW = {}
+
+
+def get_playwright():
+    """The Playwright instance started by the session `browser` fixture (sync API allows only one)."""
+    return _PW["p"]
 BROWSER = os.getenv("PW_BROWSER", "chromium")
 
 
@@ -21,6 +27,7 @@ BROWSER = os.getenv("PW_BROWSER", "chromium")
 def browser():
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
+        _PW["p"] = p
         b = getattr(p, BROWSER).launch(headless=not HEADED)
         yield b
         b.close()

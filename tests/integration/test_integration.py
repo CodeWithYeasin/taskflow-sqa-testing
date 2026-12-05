@@ -63,7 +63,7 @@ def test_INT_04_task_created_in_the_ui_is_stored_by_the_api(page):
     ws = h.create_workspace(user.access, name="int-04 ws")
     title = f"int-04 ui task {uuid.uuid4().hex[:6]}"
 
-    page.goto(f"{h.UI_URL}/login")
+    page.goto(f"{h.UI_URL}/login", wait_until="networkidle")
     page.get_by_label("Email").fill(user.email)
     page.get_by_label("Password").fill(user.password)
     page.get_by_role("button", name="Log in").click()

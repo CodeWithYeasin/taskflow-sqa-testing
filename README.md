@@ -19,6 +19,8 @@ Plus 8 exploratory probes (EXP-01 to EXP-08) that are not part of the planned co
 
 Requirements: Git, Docker with Compose, Python 3.12, Node.js LTS, and Chrome.
 
+The commands below are for bash (Linux, macOS, Git Bash). **On Windows with Anaconda use the PowerShell version in section "Windows (Anaconda PowerShell)" further down**, which is the setup this project was actually run with.
+
 ### 1. Get the app at the right commit and install the test tools
 
 ```bash
@@ -40,11 +42,18 @@ source venv/bin/activate          # Windows Git Bash: source venv/Scripts/activa
    cd taskflow
    docker compose up -d
    ```
-2. **Run the migrations yourself.** They do not run automatically:
+2. **Run the migrations yourself, from the host.** They do not run automatically, and the command `docker compose exec api alembic upgrade head` that the application's own README shows **fails at this commit** (`No config file 'alembic.ini' found`) because the API image contains only `app/`. This is defect DEF-01 in `docs/02_defect_register.md`. The working way is to run Alembic from the host virtual environment:
    ```bash
-   docker compose exec api alembic upgrade head
+   pip install alembic
+   cd backend
+   export DATABASE_URL="postgresql+asyncpg://taskflow_user:taskflow_password@localhost:5432/taskflow_db"
+   export REDIS_URL="redis://localhost:6379/0"
+   export JWT_SECRET="a-test-secret-at-least-32-characters-long"
+   alembic upgrade head                    # 7 revisions
+   cd ..
    curl http://localhost:8000/ready        # expect {"status":"ready", ...}
    ```
+   `/ready` only checks the database connection, so it also answers "ready" before the tables exist. Check that registration works after migrating.
 3. **Start the UI in a second terminal.** It is not part of Docker. It also needs `VITE_API_URL=http://localhost:8000` in `taskflow/frontend/.env` (`setup.sh` copies the example file; open it and set the value):
    ```bash
    cd taskflow/frontend
@@ -82,6 +91,70 @@ JUnit XML and HTML reports: `pytest <path> --junitxml=reports/<name>.xml --html=
 
 Open a Playwright trace: `playwright show-trace evidence/playwright/PW-06_trace.zip`.
 
+## Windows (Anaconda PowerShell)
+
+Use "Anaconda PowerShell Prompt". Open two windows: window A for commands, window B for the UI dev server (it keeps running and shows no prompt).
+
+**Window A, one-time setup:**
+
+```powershell
+cd C:\work\taskflow-sqa-testing
+conda create -n taskflow-sqa python=3.12 -y
+conda activate taskflow-sqa
+git clone https://github.com/el-amin-dev/taskflow.git taskflow
+git -C taskflow checkout 62d13ef
+pip install -r requirements.txt
+playwright install chromium firefox webkit
+Copy-Item taskflow\backend\.env.example taskflow\backend\.env
+Copy-Item taskflow\frontend\.env.example taskflow\frontend\.env
+notepad taskflow\frontend\.env          # make sure VITE_API_URL=http://localhost:8000 is set
+```
+
+**Window A, backend and migrations** (start Docker Desktop first and wait for "Engine running"):
+
+```powershell
+cd taskflow
+docker compose up -d
+docker compose ps                         # all containers Up (healthy)
+pip install alembic
+cd backend
+$env:DATABASE_URL="postgresql+asyncpg://taskflow_user:taskflow_password@localhost:5432/taskflow_db"
+$env:REDIS_URL="redis://localhost:6379/0"
+$env:JWT_SECRET="a-test-secret-at-least-32-characters-long"
+alembic upgrade head
+cd ..\..
+curl.exe http://localhost:8000/ready
+```
+
+**Window B, UI:**
+
+```powershell
+cd C:\work\taskflow-sqa-testing\taskflow\frontend
+npm install
+npm run dev                               # http://localhost:5173, leave this window open
+```
+
+**Window A, evidence and tests:**
+
+```powershell
+conda activate taskflow-sqa
+cd C:\work\taskflow-sqa-testing
+$env:PYTHONUTF8="1"
+mkdir reports, evidence -Force
+curl.exe http://localhost:8000/openapi.json -o evidence\openapi.json
+git -C taskflow rev-parse HEAD > evidence\commit.txt
+
+python -m pytest tests/unit --cov=app --cov-report=term-missing --junitxml=reports/unit.xml --html=reports/unit.html --self-contained-html
+python -m pytest tests/api -v --junitxml=reports/api.xml --html=reports/api.html --self-contained-html
+python -m pytest tests/integration -v --junitxml=reports/integration.xml --html=reports/integration.html --self-contained-html
+python -m pytest tests/ui/selenium_tests -v --junitxml=reports/selenium.xml --html=reports/selenium.html --self-contained-html
+python -m pytest tests/ui/playwright_tests -v --junitxml=reports/playwright.xml --html=reports/playwright.html --self-contained-html
+python -m pytest tests/nonfunctional -v --junitxml=reports/nonfunctional.xml --html=reports/nonfunctional.html --self-contained-html
+python -m pytest tests/exploratory -m exploratory -v --junitxml=reports/exploratory.xml --html=reports/exploratory.html --self-contained-html
+```
+
+Run them one at a time (access tokens last 15 minutes). The Lighthouse test (NF-05) runs six Lighthouse sessions and can take most of an hour on a slow machine. Skip it with `-k "not NF_05"`. Headed mode: `$env:HEADED=1; python -m pytest tests/ui/selenium_tests -k SEL_06 -v`, then `Remove-Item Env:HEADED`. Other Playwright engine: `$env:PW_BROWSER="firefox"`.
+
 ## Configuration
 
 | Variable | Default | Purpose |
@@ -101,6 +174,7 @@ Open a Playwright trace: `playwright show-trace evidence/playwright/PW-06_trace.
 - **No single-task GET** (upstream issue #105). Tests read tasks through the list endpoint.
 - **No status filter in the UI.** PW-04 tests the per-task status dropdown; filtering by status is tested in API-03.
 - **Access tokens last 15 minutes.** The shared API fixtures are created once per run, so run suites separately rather than in one very long session.
+- **The login and register forms work only after the page has hydrated.** They are submitted by a client-side handler, so a test that clicks too early gets a plain page reload. The page objects wait for the page to settle before submitting (see the triage log in the report).
 - **Reserved email domains** such as `.test` are rejected by the backend's email validator, so the tests use `example.com`.
 
 ## Folder structure

@@ -11,6 +11,7 @@ from axe_playwright_python.sync_playwright import Axe
 from playwright.sync_api import expect, sync_playwright
 
 import helpers as h
+from pw_fixtures import get_playwright
 from nonfunctional.nf_utils import NF_DIR, save, summarize
 
 pytestmark = pytest.mark.nonfunctional
@@ -26,7 +27,7 @@ def ui_session(page, ui_user):
     h.login(ui_user)
     ws = h.create_workspace(ui_user.access, name="nf workspace")
     task = h.create_task(ui_user.access, ws["id"], title="nf task")
-    page.goto(f"{h.UI_URL}/login")
+    page.goto(f"{h.UI_URL}/login", wait_until="networkidle")
     page.get_by_label("Email").fill(ui_user.email)
     page.get_by_label("Password").fill(ui_user.password)
     page.get_by_role("button", name="Log in").click()
@@ -60,7 +61,7 @@ def test_NF_01_axe_scan_has_no_serious_or_critical_violations(page, ui_session):
 
 # ----------------------------------------------------------------------------- NF-02
 def test_NF_02_login_works_with_keyboard_only(page, ui_user):
-    page.goto(f"{h.UI_URL}/login")
+    page.goto(f"{h.UI_URL}/login", wait_until="networkidle")
     tabs_to_email = 0
     for _ in range(15):  # focus order is recorded as evidence
         page.keyboard.press("Tab")
@@ -110,13 +111,16 @@ def test_NF_06_navigation_timing_10_runs(page, ui_session):
 
 # ----------------------------------------------------------------------------- NF-07
 @pytest.mark.parametrize("browser_name", ["chromium", "firefox", "webkit"])
-def test_NF_07_login_workspace_task_workflow_in_each_browser(browser_name, ui_user):
-    with sync_playwright() as p:
+def test_NF_07_login_workspace_task_workflow_in_each_browser(browser_name, ui_user, browser):
+    # `browser` is requested only so the session Playwright instance exists; the sync API
+    # allows one instance per process, so we launch the engine under test from that instance.
+    p = get_playwright()
+    if True:
         browser = getattr(p, browser_name).launch()
         page = browser.new_page()
         page.set_default_timeout(15_000)
         try:
-            page.goto(f"{h.UI_URL}/login")
+            page.goto(f"{h.UI_URL}/login", wait_until="networkidle")
             page.get_by_label("Email").fill(ui_user.email)
             page.get_by_label("Password").fill(ui_user.password)
             page.get_by_role("button", name="Log in").click()
@@ -146,7 +150,7 @@ def test_NF_08_mobile_viewport_375x667_has_no_horizontal_scroll(browser, ui_user
         for label, path in (("login", "/login"), ("register", "/register")):
             page.goto(f"{h.UI_URL}{path}")
             findings[label] = page.evaluate("({sw: document.documentElement.scrollWidth, iw: window.innerWidth})")
-        page.goto(f"{h.UI_URL}/login")
+        page.goto(f"{h.UI_URL}/login", wait_until="networkidle")
         page.get_by_label("Email").fill(ui_user.email)
         page.get_by_label("Password").fill(ui_user.password)
         page.get_by_role("button", name="Log in").click()

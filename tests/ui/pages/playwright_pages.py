@@ -9,11 +9,16 @@ class LoginPage:
     def __init__(self, page: Page):
         self.page = page
 
-    def login(self, email: str, password: str):
-        self.page.goto(f"{UI_URL}/login")
+    def login(self, email: str, password: str, expect_success: bool = True):
+        # The login form is handled by client-side JS. If it is submitted before SvelteKit has
+        # hydrated, the browser does a native submit and the page just reloads at /login.
+        # So: wait for the network to go idle first, and after the click wait for the redirect.
+        self.page.goto(f"{UI_URL}/login", wait_until="networkidle")
         self.page.get_by_label("Email").fill(email)
         self.page.get_by_label("Password").fill(password)
         self.page.get_by_role("button", name="Log in").click()
+        if expect_success:
+            self.page.wait_for_url(f"{UI_URL}/workspaces")
         return self
 
     def expect_error(self, text: str):
@@ -25,7 +30,7 @@ class RegisterPage:
         self.page = page
 
     def register(self, email: str, password: str):
-        self.page.goto(f"{UI_URL}/register")
+        self.page.goto(f"{UI_URL}/register", wait_until="networkidle")  # let SvelteKit hydrate first
         self.page.get_by_label("Email").fill(email)
         self.page.get_by_label("Password").fill(password)
         self.page.get_by_role("button", name="Create account").click()

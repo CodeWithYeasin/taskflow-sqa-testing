@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="11" time="3.103" timestamp="2026-12-04T08:23:17.133264+06:00" hostname="LAPTOP-7C61I1MG"><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_01_task_creation_appears_in_audit_log" time="0.419"><failure message="AssertionError: audit actions seen: ['workspace.created']&#10;assert ('task.created', '254741cc-13c6-4204-847a-cb5173e45540') in [('workspace.created', '102c9b9f-a9d4-4d09-8fb5-1d106ad280f0')]">def test_EXP_01_task_creation_appears_in_audit_log():
+        """Testable assumption: creating a task is audited like deleting one (task.deleted exists).
+        docs/SECURITY.md and docs/DECISIONS.md list 'task creation is not audited' as known upstream issue #55."""
+        admin, ws = _ws_with_admin()
+        task = h.create_task(admin.access, ws["id"], title="exp-01 task")
+        r = h.call("GET", f"/v1/workspaces/{ws['id']}/audit", admin.access, params={"limit": 100})
+        assert r.status_code == 200
+        entries = [(i["action"], i["target_id"]) for i in r.json()["items"]]
+&gt;       assert ("task.created", task["id"]) in entries, f"audit actions seen: {sorted({a for a, _ in entries})}"
+E       AssertionError: audit actions seen: ['workspace.created']
+E       assert ('task.created', '254741cc-13c6-4204-847a-cb5173e45540') in [('workspace.created', '102c9b9f-a9d4-4d09-8fb5-1d106ad280f0')]
+
+tests\exploratory\test_exploratory.py:27: AssertionError</failure></testcase><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_02_large_and_special_character_input_round_trips_unchanged" time="0.332" /><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_03_duplicate_task_post_creates_two_tasks" time="0.305"><properties><property name="statuses" value="201,201" /><property name="tasks_in_list" value="2" /></properties></testcase><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_04_duplicate_invite_returns_409_already_member" time="0.407" /><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_05_removing_the_owner_returns_the_status_documented_in_api_md" time="0.268"><failure message="assert 409 == 400&#10; +  where 409 = &lt;Response [409]&gt;.status_code">def test_EXP_05_removing_the_owner_returns_the_status_documented_in_api_md():
+        """docs/API.md table says '400 cannot_remove_owner'; /openapi.json lists 409 for this route.
+        This test asserts the API.md value, so a failure is evidence of a docs/spec/runtime mismatch."""
+        admin, ws = _ws_with_admin()
+        r = h.call("DELETE", f"/v1/workspaces/{ws['id']}/members/{admin.id}", admin.access)
+        assert h.error_code(r) == "cannot_remove_owner"
+&gt;       assert r.status_code == 400
+E       assert 409 == 400
+E        +  where 409 = &lt;Response [409]&gt;.status_code
+
+tests\exploratory\test_exploratory.py:64: AssertionError</failure></testcase><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_06_member_editing_another_members_task" time="0.812"><properties><property name="status" value="404" /><property name="code" value="task_not_found" /></properties></testcase><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_07_odd_login_emails_never_cause_a_server_error[sqli-like]" time="0.014" /><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_07_odd_login_emails_never_cause_a_server_error[nul-byte]" time="0.023" /><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_07_odd_login_emails_never_cause_a_server_error[300-chars]" time="0.015" /><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_07_odd_login_emails_never_cause_a_server_error[html-like]" time="0.027" /><testcase classname="tests.exploratory.test_exploratory" name="test_EXP_08_no_single_task_get_endpoint" time="0.272"><properties><property name="status" value="405" /></properties></testcase></testsuite></testsuites>
