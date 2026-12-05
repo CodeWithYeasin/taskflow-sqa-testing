@@ -1,19 +1,61 @@
-# taskflow-sqa-testing
+<p align="center">
+  <img src="assets/banner.svg" alt="taskflow-sqa-testing, SQA test suite for Taskflow commit 62d13ef" width="100%">
+</p>
 
-Automated and manual test suite for [Taskflow](https://github.com/el-amin-dev/taskflow), written for a Software Quality Assurance course project.
+<p align="center">
+  <img alt="tests" src="https://img.shields.io/badge/planned%20tests-54%2F54%20passed-34d399?style=flat-square">
+  <img alt="cases" src="https://img.shields.io/badge/automated%20cases-117-38bdf8?style=flat-square">
+  <img alt="defects" src="https://img.shields.io/badge/defects%20logged-3-fbbf24?style=flat-square">
+  <img alt="python" src="https://img.shields.io/badge/python-3.12-3776ab?style=flat-square">
+  <img alt="selenium" src="https://img.shields.io/badge/selenium-4.27.1-43b02a?style=flat-square">
+  <img alt="playwright" src="https://img.shields.io/badge/playwright-1.49.1-2ead33?style=flat-square">
+  <img alt="app commit" src="https://img.shields.io/badge/app%20commit-62d13ef-8b5cf6?style=flat-square">
+</p>
 
-**Application under test: commit `62d13ef`** (1 Jul 2026). Every result in the report refers to this commit.
+Automated and manual test suite for [Taskflow](https://github.com/el-amin-dev/taskflow), written for a Software Quality Assurance course project (CSE434/534). Author: Md Yeasin Arafat.
 
-| Level | Planned tests | Tool |
-|-------|---------------|------|
-| Unit | 12 | pytest, AsyncMock |
-| API | 14 | pytest + requests |
-| Integration | 6 | pytest + requests (INT-04 also Playwright) |
-| Selenium | 7 | Selenium 4, Chrome, Page Objects |
-| Playwright | 7 | Playwright (Python), Page Objects, trace + video |
-| Non-functional | 8 | axe-core, Lighthouse, Playwright |
+**Application under test: commit `62d13ef`** (1 Jul 2026, full hash `62d13effb6bb32828284874706a51df9fcf7d3f1`). Every result in the report refers to this commit.
 
-Plus 8 exploratory probes (EXP-01 to EXP-08) that are not part of the planned counts.
+## At a glance
+
+<p align="center">
+  <img src="assets/test-grid.svg" alt="54 planned tests, all executed and passed" width="100%">
+</p>
+
+| Level | Planned | Cases run | Passed | Tool |
+|-------|---------|-----------|--------|------|
+| Unit | 12 | 14 | 14 | pytest, AsyncMock |
+| API | 14 | 74 | 74 | pytest + requests |
+| Integration | 6 | 6 | 6 | pytest + requests (INT-04 also Playwright) |
+| Selenium | 7 | 7 | 7 | Selenium 4, Chrome, Page Objects |
+| Playwright | 7 | 7 | 7 | Playwright (Python), Page Objects, trace + video |
+| Non-functional | 8 | 9 automated + NF-03 by hand | all | axe-core, Lighthouse, Playwright |
+| **Total** | **54** | **117 automated** | **all** | execution rate 100%, pass rate 100% |
+
+A planned test can expand into several cases (the API role matrix is 24 cases under one ID), so cases are counted separately from planned tests. Plus 8 exploratory probes (EXP-01 to EXP-08) that are not part of the planned counts.
+
+**Defects found** (details and evidence in [`docs/02_defect_register.md`](docs/02_defect_register.md)):
+
+| ID | What | Severity | Upstream |
+|----|------|----------|----------|
+| DEF-01 | The documented `docker compose exec api alembic upgrade head` fails, no `alembic.ini` in the image | Medium | not found |
+| DEF-02 | Task creation is not written to the audit log | Medium | known, issue #55 |
+| DEF-03 | `docs/API.md` says owner removal returns 400, the API returns 409 | Low (docs) | not found |
+
+A 100% pass rate does not mean the application is defect-free. See [Limitations](#limitations).
+
+## Documents
+
+| File | Content |
+|------|---------|
+| [`docs/01_test_plan.md`](docs/01_test_plan.md) | Objective, scope, environment, strategy, risk table, traceability, limits |
+| [`docs/02_defect_register.md`](docs/02_defect_register.md) | Defects, failed-test triage log, exploratory observations |
+| [`docs/03_nf03_manual_accessibility_checklist.md`](docs/03_nf03_manual_accessibility_checklist.md) | NF-03 manual checklist (Chrome 158) |
+| [`docs/04_test_catalog_and_traceability.xlsx`](docs/04_test_catalog_and_traceability.xlsx) | Test catalog (54 tests) and requirement-to-test matrix (20 requirements) |
+| [`docs/05_video_script.md`](docs/05_video_script.md) | Script for the demo video |
+| [`docs/06_execution_log.md`](docs/06_execution_log.md) | Every run with date, command, report file and outcome |
+| [`docs/07_api_test_table.md`](docs/07_api_test_table.md) | API-01 to API-14: endpoint, method, request, expected, actual |
+| [`report/Taskflow_SQA_Final_Report.docx`](report/Taskflow_SQA_Final_Report.docx) | Final report |
 
 ## Quick start
 
@@ -153,7 +195,7 @@ python -m pytest tests/nonfunctional -v --junitxml=reports/nonfunctional.xml --h
 python -m pytest tests/exploratory -m exploratory -v --junitxml=reports/exploratory.xml --html=reports/exploratory.html --self-contained-html
 ```
 
-Run them one at a time (access tokens last 15 minutes). The Lighthouse test (NF-05) runs six Lighthouse sessions and can take most of an hour on a slow machine. Skip it with `-k "not NF_05"`. Headed mode: `$env:HEADED=1; python -m pytest tests/ui/selenium_tests -k SEL_06 -v`, then `Remove-Item Env:HEADED`. Other Playwright engine: `$env:PW_BROWSER="firefox"`.
+Run them one at a time (access tokens last 15 minutes). The Lighthouse test (NF-05) runs six Lighthouse sessions. On this machine it took about 2 minutes on the 5 Dec rerun, and the whole non-functional run took about 54 minutes on the first run on 4 Dec (Chrome and npx were cold), so plan for both. Skip it with `-k "not NF_05"`. Headed mode: `$env:HEADED=1; python -m pytest tests/ui/selenium_tests -k SEL_06 -v`, then `Remove-Item Env:HEADED`. Other Playwright engine: `$env:PW_BROWSER="firefox"`.
 
 ## Configuration
 
@@ -184,6 +226,8 @@ taskflow-sqa-testing/
 ├── README.md
 ├── requirements.txt            pinned test dependencies
 ├── pytest.ini                  markers; exploratory tests excluded by default
+├── apply_fix.py                one-off patch script for the hydration fix (already applied, kept for the record)
+├── assets/                     animated SVGs used by this README
 ├── scripts/
 │   ├── setup.sh                clone app at 62d13ef, create venv, install browsers
 │   ├── run_all.sh              run all suites, write reports/
@@ -201,18 +245,15 @@ taskflow-sqa-testing/
 │   ├── nonfunctional/          NF-01, 02, 04..08 (NF-03 is a manual checklist)
 │   └── exploratory/            EXP-01..08
 ├── catalog/                    catalog_data.py and build_catalog.py (generate the workbook)
-├── docs/
-│   ├── 01_test_plan.md
-│   ├── 02_defect_register.md
-│   ├── 03_nf03_manual_accessibility_checklist.md
-│   └── 04_test_catalog_and_traceability.xlsx
+├── docs/                       01 test plan, 02 defects, 03 NF-03, 04 workbook, 05 video script, 06 execution log, 07 API table
+├── report/                     Taskflow_SQA_Final_Report.docx
 ├── evidence/                   screenshots, traces, videos, JSON (naming rules in evidence/README.md)
 └── reports/                    JUnit XML and HTML reports
 ```
 
 ## Test catalog and traceability
 
-`docs/04_test_catalog_and_traceability.xlsx` lists every planned test with objective, steps and expected result. The yellow columns Actual and Status are filled after each run; the summary cells next to the table compute execution rate and pass rate. The second sheet maps 20 requirements to test IDs. Change `catalog/catalog_data.py` and run `python catalog/build_catalog.py` to rebuild it (this clears manual entries, so do it before running tests).
+`docs/04_test_catalog_and_traceability.xlsx` lists every planned test with objective, steps, expected result, actual result and status. The summary cells next to the table compute execution rate and pass rate. The second sheet maps 20 requirements to test IDs. Change `catalog/catalog_data.py` and run `python catalog/build_catalog.py` to rebuild it (this clears the Actual and Status columns, so do not rebuild after the results are entered).
 
 ## Test IDs
 
